@@ -66,35 +66,71 @@
     return v;
   }
 
-  function render(entries) {
-    var byYear = {};
-    entries.forEach(function (e) { (byYear[e.f.year] = byYear[e.f.year] || []).push(e); });
-    Object.keys(byYear).sort(function (a, b) { return b - a; }).forEach(function (year) {
-      root.appendChild(el("h2", null, year));
-      var ul = el("ul", "pub-list");
-      byYear[year].forEach(function (e) {
-        var f = e.f, li = el("li", "pub");
-        li.appendChild(el("div", "pub-title", clean(f.title || "")));
-        li.appendChild(el("div", "pub-authors",
-          (f.author || "").split(/\s+and\s+/).map(clean).join(", ")));
-        li.appendChild(el("div", "pub-venue", venue(f)));
-        var links = el("div", "pub-links"), pre = el("pre", "pub-bib", e.raw);
-        pre.hidden = true;
-        if (f.doi) links.appendChild(link("DOI", "https://doi.org/" + f.doi));
-        if (f.url && (!f.doi || f.url.indexOf("doi.org") < 0)) links.appendChild(link("URL", f.url));
-        var btn = el("a", null, "BibTeX"); btn.href = "#";
-        btn.addEventListener("click", function (ev) { ev.preventDefault(); pre.hidden = !pre.hidden; });
-        links.appendChild(btn);
-        li.appendChild(links); li.appendChild(pre);
-        ul.appendChild(li);
-      });
-      root.appendChild(ul);
+  function typeOf(e) {
+    if (e.f.eprint || /corr/i.test(e.f.journal || "")) return "Preprints";
+    return e.type === "article" ? "Journal articles" : "Conference papers";
+  }
+  var TYPE_ORDER = ["Journal articles", "Conference papers", "Preprints"];
+
+  function entryNode(e) {
+    var f = e.f, li = el("li", "pub");
+    li.appendChild(el("div", "pub-title", clean(f.title || "")));
+    li.appendChild(el("div", "pub-authors",
+      (f.author || "").split(/\s+and\s+/).map(clean).join(", ")));
+    li.appendChild(el("div", "pub-venue", venue(f) + (f.year ? " (" + f.year + ")" : "")));
+    var links = el("div", "pub-links"), pre = el("pre", "pub-bib", e.raw);
+    pre.hidden = true;
+    if (f.doi) links.appendChild(link("DOI", "https://doi.org/" + f.doi));
+    if (f.url && (!f.doi || f.url.indexOf("doi.org") < 0)) links.appendChild(link("URL", f.url));
+    var btn = el("a", null, "BibTeX"); btn.href = "#";
+    btn.addEventListener("click", function (ev) { ev.preventDefault(); pre.hidden = !pre.hidden; });
+    links.appendChild(btn);
+    li.appendChild(links); li.appendChild(pre);
+    return li;
+  }
+
+  function render(entries, mode) {
+    var list = document.getElementById("pub-groups");
+    list.textContent = "";
+    var groups = {}, keys;
+    entries.forEach(function (e) {
+      var k = mode === "type" ? typeOf(e) : e.f.year;
+      (groups[k] = groups[k] || []).push(e);
     });
+    keys = Object.keys(groups).sort(mode === "type"
+      ? function (a, b) { return TYPE_ORDER.indexOf(a) - TYPE_ORDER.indexOf(b); }
+      : function (a, b) { return b - a; });
+    keys.forEach(function (k) {
+      list.appendChild(el("h2", null, k));
+      var ul = el("ul", "pub-list");
+      groups[k].sort(function (a, b) { return (b.f.year || 0) - (a.f.year || 0); })
+        .forEach(function (e) { ul.appendChild(entryNode(e)); });
+      list.appendChild(ul);
+    });
+  }
+
+  function controls(entries) {
+    var bar = el("div", "pub-controls", "Group by: ");
+    ["year", "type"].forEach(function (mode, i) {
+      var b = el("button", "pub-group-btn", mode === "year" ? "Year" : "Type");
+      b.type = "button";
+      b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+      b.addEventListener("click", function () {
+        Array.prototype.forEach.call(bar.querySelectorAll("button"), function (x) {
+          x.setAttribute("aria-pressed", x === b ? "true" : "false");
+        });
+        render(entries, mode);
+      });
+      bar.appendChild(b);
+    });
+    root.appendChild(bar);
+    root.appendChild(el("div")).id = "pub-groups";
+    render(entries, "year");
   }
 
   fetch("/research/publications.bib")
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-    .then(function (t) { render(parse(t)); })
+    .then(function (t) { controls(parse(t)); })
     .catch(function () {
       var p = el("p", null, "Could not load publications. ");
       p.appendChild(link("View on DBLP", "https://dblp.org/pid/78/2996-4.html"));

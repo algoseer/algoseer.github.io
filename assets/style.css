@@ -217,3 +217,6 @@ footer.site-footer {
 .pub-links { margin-top: 0.25rem; font-size: 0.9rem; }
 .pub-links a + a { margin-left: 0.9rem; }
 .pub-bib { background: var(--bg-alt); border: 1px solid var(--border); padding: 0.75rem; overflow-x: auto; font-size: 0.8rem; white-space: pre-wrap; }
+.pub-controls { margin: 0.5rem 0 1rem; color: var(--text-muted); }
+.pub-group-btn { font: inherit; background: none; border: 1px solid var(--border); color: var(--text); padding: 0.15rem 0.7rem; margin-left: 0.4rem; border-radius: 4px; cursor: pointer; }
+.pub-group-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
