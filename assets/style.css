@@ -207,3 +207,13 @@ footer.site-footer {
   .profile { flex-direction: column; align-items: center; text-align: center; }
   .profile img { width: 140px; }
 }
+
+/* Publications list (research/publications.js) */
+.pub-list { list-style: none; padding: 0; margin: 0 0 1.5rem; }
+.pub { padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+.pub-title { font-weight: 600; }
+.pub-authors, .pub-venue { color: var(--text-muted); font-size: 0.95rem; }
+.pub-venue { font-style: italic; }
+.pub-links { margin-top: 0.25rem; font-size: 0.9rem; }
+.pub-links a + a { margin-left: 0.9rem; }
+.pub-bib { background: var(--bg-alt); border: 1px solid var(--border); padding: 0.75rem; overflow-x: auto; font-size: 0.8rem; white-space: pre-wrap; }
